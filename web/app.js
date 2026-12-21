@@ -1630,17 +1630,29 @@ ${code ? `<div class="hint" style="padding-top:8px">Код: <b>${esc(code)}</b> 
     $("#watchBtn").onclick = createWatch;
     $("#moreBtn").onclick = loadMore;
     $("#refreshBtn").onclick = async () => {
-      $("#refreshBtn").classList.add("spin");
-      if (state.feedMode === "news") await loadNews(true);
-      else await loadFeed(true);
-      if (activeTab === "new") loadNewTab();
-      if (activeTab === "stroyka") {
-        tabLoaded.stroyka = false;
-        loadStroykaTab();
+      const btn = $("#refreshBtn");
+      if (btn.classList.contains("spin")) return;
+      btn.classList.add("spin");
+      try {
+        const r = await api("/api/refresh");
+        if (state.feedMode === "news") await loadNews(true);
+        else await loadFeed(true);
+        tabLoaded.new = false;
+        if (activeTab === "new") loadNewTab();
+        if (activeTab === "stroyka") {
+          tabLoaded.stroyka = false;
+          loadStroykaTab();
+        }
+        if (activeTab === "me") renderMe();
+        const up = r && r.updatedAt ? new Date(r.updatedAt) : null;
+        const hhmm = up ? up.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "";
+        const added = r && r.newCount ? " (+" + r.newCount + " объявл.)" : "";
+        toast(hhmm ? "Данные обновлены · " + hhmm + added : "Данные обновлены" + added);
+      } catch (e) {
+        toast("Не удалось обновить: " + (e.message || e));
+      } finally {
+        btn.classList.remove("spin");
       }
-      if (activeTab === "me") renderMe();
-      $("#refreshBtn").classList.remove("spin");
-      toast("Обновлено");
     };
     $("#hardRefresh").onclick = triggerHardRefresh;
 

@@ -353,3 +353,10 @@ main { max-width: 760px; margin: 0 auto; padding: 0 12px; }
 }
 .filter-fab.show { opacity: 1; transform: none; pointer-events: auto; }
 .filter-fab .badge-count { background: #fff; color: var(--accent); top: -6px; right: -4px; }
+
+
+/* iOS 26 (standalone): с black-translucent вьюпорт был короче экрана на верхний инсет —
+   под фиксированным таббаром оставалась полоса. В standalone растягиваем документ на весь экран. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body { min-height: 100vh; }
+}

@@ -351,19 +351,20 @@
   }
 
   async function handleRefresh() {
-    // «Жёсткое» обновление: перечитать статические JSON в обход кэша
-    cache.items = null;
-    cache.meta = null;
-    cache.news = null;
-    cache.projects = null;
-    const items = await ensureListings();
-    try {
-      await getJson("listings.json", true);
-      await getJson("news.json", true).then((d) => (cache.news = d)).catch(() => {});
-      await getJson("projects.json", true).then((d) => (cache.projects = d)).catch(() => {});
-    } catch (e) {}
-    const meta = await ensureMeta();
-    return { ok: true, local: true, total: items.length, newCount: 0, updatedAt: meta.updatedAt || null, note: "данные из статического архива" };
+    // «Обновить»: перечитываем статические JSON в обход кэша браузера/CDN
+    const prevTotal = (cache.items || []).length;
+    const [doc, meta, news, projects] = await Promise.all([
+      getJson("listings.json", true),
+      getJson("meta.json", true).catch(() => ({})),
+      getJson("news.json", true).catch(() => null),
+      getJson("projects.json", true).catch(() => null),
+    ]);
+    cache.items = (doc && doc.items) || [];
+    cache.meta = meta || {};
+    if (news) cache.news = news;
+    if (projects) cache.projects = projects;
+    const newCount = Math.max(0, cache.items.length - prevTotal);
+    return { ok: true, local: true, total: cache.items.length, newCount, updatedAt: cache.meta.updatedAt || null };
   }
 
   async function localApi(path, opts) {
