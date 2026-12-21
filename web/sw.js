@@ -1,4 +1,4 @@
-const CACHE = "mkv-v17";
+const CACHE = "mkv-v18";
 const ASSETS = [
   "./",
   "./index.html",

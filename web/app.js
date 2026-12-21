@@ -1761,7 +1761,21 @@ ${code ? `<div class="hint" style="padding-top:8px">Код: <b>${esc(code)}</b> 
     if (state.settings.syncCode) pushSync();
     // service worker
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController) location.reload();
+      });
+      navigator.serviceWorker
+        .register("sw.js")
+        .then((reg) => {
+          const check = () => reg.update().catch(() => {});
+          check();
+          document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) check();
+          });
+          window.addEventListener("focus", check);
+        })
+        .catch(() => {});
     }
   }
   document.addEventListener("DOMContentLoaded", init);
