@@ -194,6 +194,8 @@
       if (state.ui) state.ui.scroll[tab] = 0;
     }
     saveScrollNow();
+    fabLastY = Math.max(0, Math.round(window.scrollY || 0));
+    setFilterFab(false);
     if (tab === "stroyka" && !tabLoaded.stroyka) loadStroykaTab();
     if (tab === "new" && !tabLoaded.new) loadNewTab();
     if (tab === "kb") initCalc();
@@ -297,6 +299,11 @@
     badge.textContent = cnt;
     badge.classList.toggle("hidden", cnt === 0);
     $("#advBtn").classList.toggle("active", cnt > 0);
+    const fbadge = $("#advCountFab");
+    if (fbadge) {
+      fbadge.textContent = cnt;
+      fbadge.classList.toggle("hidden", cnt === 0);
+    }
     renderLocChips();
   }
   function describeFilters(f) {
@@ -313,6 +320,22 @@
     if (f.districts.length) p.push(f.districts.join(","));
     if (f.q) p.push("«" + f.q + "»");
     return p.length ? p.join(" · ") : "Все объявления";
+  }
+
+  // плавающая кнопка «Фильтры» (видна при прокрутке вверх)
+  let fabLastY = 0;
+  function setFilterFab(show) {
+    const el = $("#filterFab");
+    if (!el) return;
+    const avail = activeTab === "feed" && state.feedMode !== "news";
+    el.classList.toggle("show", !!(show && avail));
+  }
+  function onMainScroll() {
+    const y = Math.max(0, Math.round(window.scrollY || 0));
+    if (y <= 160) setFilterFab(false);
+    else if (y > fabLastY + 8) setFilterFab(false);
+    else if (y < fabLastY - 8) setFilterFab(true);
+    fabLastY = y;
   }
 
   // filters sheet
@@ -503,6 +526,7 @@
   // ---------------- новости (телеграм-каналы) ----------------
   const news = { items: [], offset: 0, total: 0, loading: false, done: false, q: "" };
   function setFeedMode(mode) {
+    if (typeof setFilterFab === "function") setFilterFab(false);
     state.feedMode = mode === "news" ? "news" : "list";
     saveState();
     $("#feedPane").classList.toggle("hidden", state.feedMode !== "list");
@@ -1584,6 +1608,8 @@ ${code ? `<div class="hint" style="padding-top:8px">Код: <b>${esc(code)}</b> 
       loadFeed(true);
     };
     $("#advBtn").onclick = openSheet;
+    const fab = $("#filterFab");
+    if (fab) fab.onclick = openSheet;
     $("#sheetBackdrop").onclick = closeSheet;
     $("#applyFilters").onclick = applySheet;
     $("#resetFilters").onclick = () => {
@@ -1662,6 +1688,7 @@ ${code ? `<div class="hint" style="padding-top:8px">Код: <b>${esc(code)}</b> 
       () => {
         $("#topbar").classList.toggle("scrolled", window.scrollY > 4);
         saveScrollDebounced();
+        onMainScroll();
       },
       { passive: true }
     );
