@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Квартира.Минск</title>
+  <meta name="description" content="Квартиры и новостройки Минска и пригорода: лента объявлений, подписки, очередь и господдержка.">
+  <meta name="theme-color" content="#0b2e4f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Квартира">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="" width="30" height="30">
+      <div>
+        <div class="brand-name">Квартира.Минск</div>
+        <div class="brand-sub" id="updText">загрузка…</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="refreshBtn" aria-label="Обновить">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <!-- ЛЕНТА -->
+    <section class="view" id="view-feed">
+      <div class="seg seg-wide" id="feedSeg">
+        <button data-feed="list" class="on">Объявления</button>
+        <button data-feed="news">Новости и каналы</button>
+      </div>
+      <div id="feedPane">
+      <div class="chips-scroll" id="locChips"></div>
+
+      <div class="quickbar">
+        <div class="seg" id="roomsSeg">
+          <button data-rooms="" class="on">Все</button>
+          <button data-rooms="1">1к</button>
+          <button data-rooms="2">2к</button>
+          <button data-rooms="3">3к</button>
+          <button data-rooms="4">4к+</button>
+        </div>
+      </div>
+
+      <div class="quickbar">
+        <label class="toggle"><input type="checkbox" id="newOnly"><span>Новостройки</span></label>
+        <label class="toggle"><input type="checkbox" id="favOnly"><span>Избранное</span></label>
+        <button class="pill-btn" id="advBtn">Фильтры <span class="badge-count hidden" id="advCount">0</span></button>
+        <button class="pill-btn" id="watchBtn">🔔 Следить</button>
+        <select id="sortSel" aria-label="Сортировка">
+          <option value="new">Сначала новые</option>
+          <option value="price">Цена ↑</option>
+          <option value="ppm">Цена за м² ↑</option>
+          <option value="area">Площадь ↓</option>
+        </select>
+      </div>
+
+      <div class="feed-meta" id="feedMeta"></div>
+      <div class="cards" id="feedList"></div>
+      <button class="more hidden" id="moreBtn">Показать ещё</button>
+      <div class="empty hidden" id="feedEmpty">Ничего не найдено. Ослабьте фильтры или нажмите «Сбросить».</div>
+      </div>
+      <div id="newsPane" class="hidden">
+        <input id="newsQ" class="search-input" type="search" placeholder="Поиск по новостям: очереди, госзаказ, Смолевичи, льготный кредит…" autocomplete="off">
+        <div class="feed-meta" id="newsMeta"></div>
+        <div class="cards" id="newsList"></div>
+        <button class="more hidden" id="newsMore">Показать ещё</button>
+        <div class="empty hidden" id="newsEmpty">Новостей пока нет. Они появятся после ближайшего обновления (каждые 15 минут).</div>
+      </div>
+    </section>
+
+    <!-- СТРОЙКА -->
+    <section class="view hidden" id="view-stroyka">
+      <div class="section-title">Что строится в Минске и пригороде</div>
+      <div class="hint">Каталог новостроек (данные Prometr.by, обновляются вместе с лентой): срок сдачи, класс, локация и цены «от». Нажмите на карточку — откроется страница проекта.</div>
+      <div class="chips-scroll" id="stroykaFilter"></div>
+      <div id="stroykaProjects" class="projects"></div>
+
+      <div class="section-title">Планы властей: новые районы, госзаказ, снос</div>
+      <div class="hint">Свежие публикации о том, что и где будут строить. Каждый пункт — со ссылкой на источник.</div>
+      <div id="stroykaPlans" class="projects"></div>
+
+      <div class="section-title">Новости стройки</div>
+      <div class="hint">Посты из отслеживаемых телеграм-каналов про стройку, новостройки и госзаказ.</div>
+      <div id="stroykaNews" class="cards"></div>
+    </section>
+
+    <!-- НОВОСТРОЙКИ -->
+    <section class="view hidden" id="view-new">
+      <div class="kpi" id="newKpi"></div>
+      <div class="section-title">Ключевые локации пригорода</div>
+      <div id="projectsList" class="projects"></div>
+      <div class="section-title">Жилые комплексы в объявлениях</div>
+      <div class="hint">Цены — медиана по объявлениям, в которых указан ЖК. Нажмите, чтобы увидеть предложения.</div>
+      <div id="complexList" class="complex-list"></div>
+      <div class="section-title">Пригород по городам</div>
+      <div class="hint">Медианная цена метра по объявлениям в городах Минской области.</div>
+      <div id="townList" class="complex-list"></div>
+    </section>
+
+    <!-- ЗНАНИЯ -->
+    <section class="view hidden" id="view-kb">
+      <div class="calc card" id="planCard">
+        <div class="calc-title">Сценарий покупки: всё вместе</div>
+        <div class="calc-sub">льготный кредит по Указу № 95 + стройсбережения (ГосСЖСС) + банк для очередника</div>
+        <div class="calc-grid">
+          <label>Взрослых
+            <select id="pAdults"><option value="1">1</option><option value="2" selected>2</option></select>
+          </label>
+          <label>Детей
+            <select id="pKids"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+          </label>
+          <label>Категория по Указу № 95
+            <select id="pCat">
+              <option value="none" selected>Пока без льготной категории</option>
+              <option value="other">Иные категории — 5%, 20 лет, 90%</option>
+              <option value="young2">Молодая семья с 2 детьми — 5%, 20 лет, 90%</option>
+              <option value="mil">Военнослужащий / приравненный — 5%, 20 лет, 90%</option>
+              <option value="small">Малый город (до 20 тыс.) / спутник — 3%, 20 лет, 90%</option>
+              <option value="many">Многодетная семья — 1%, 40 лет, 100%</option>
+            </select>
+          </label>
+          <label>Квартира, $/м²
+            <input id="pPrice" type="number" inputmode="decimal" value="2150" step="10">
+          </label>
+          <label>Площадь квартиры, м²
+            <input id="pArea" type="number" inputmode="decimal" placeholder="= норматив">
+          </label>
+          <label>Программа стройсбережений
+            <select id="pSjProg">
+              <option value="old" selected>Старая (договор до 21.09.2025) — до 75% стоимости</option>
+              <option value="new">Новая ГосСЖСС (с 22.09.2025)</option>
+            </select>
+          </label>
+          <label id="pSjSumLbl">Стройсбережения: сумма, руб.
+            <input id="pSjSum" type="number" inputmode="decimal" value="55000" step="1000">
+          </label>
+          <label id="pSjPlanLbl">План СЖСС
+            <select id="pSjPlan">
+              <option value="26|7">26 мес → до 7 лет</option>
+              <option value="38|10" selected>38 мес → до 10 лет</option>
+              <option value="62|15">62 мес → до 15 лет</option>
+            </select>
+          </label>
+          <label id="pSjShareLbl">Доля СЖСС
+            <select id="pSjShare">
+              <option value="0.5" selected>50 / 50 — Минск и область</option>
+              <option value="0.4">40 / 60 — область</option>
+              <option value="0.3">30 / 70 — область</option>
+            </select>
+          </label>
+          <label>Ставка рефинансирования, %
+            <input id="pRefi" type="number" inputmode="decimal" value="9.25" step="0.01">
+          </label>
+          <label>Банк для очередника, %
+            <input id="pBank" type="number" inputmode="decimal" value="14" step="0.05">
+          </label>
+          <label>Срок банка, лет
+            <input id="pBankYears" type="number" inputmode="numeric" value="20">
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="pMinsk" checked><span>Квартира в Минске (норматив 15 м² на человека, многодетным — 20 м²)</span></label>
+        <div id="planOut" class="calc-out"></div>
+        <div class="hint">Ориентировочный расчёт: точный размер льготного кредита определяет исполком, кредит СЖСС и банка — банк. Сумма всех источников не может превышать стоимость жилья (проверка — в расчёте).</div>
+      </div>
+
+      <div class="calc card" id="calcCard">
+        <div class="calc-head">
+          <div>
+            <div class="calc-title">Калькулятор поддержки</div>
+            <div class="calc-sub">Льготный кредит по Указу № 95 и сравнение с банковским</div>
+          </div>
+        </div>
+        <div class="calc-grid">
+          <label>Взрослых
+            <select id="cAdults"><option>1</option><option selected>2</option></select>
+          </label>
+          <label>Детей
+            <select id="cKids"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+          </label>
+          <label>Категория
+            <select id="cCat">
+              <option value="many">Многодетная семья (1%, 40 лет, 100%)</option>
+              <option value="young2">Молодая семья с 2 детьми (5%, 20 лет, 90%)</option>
+              <option value="mil">Военнослужащий / приравненный (5%, 20 лет, 90%)</option>
+              <option value="small">Живём и работаем в городе до 20 тыс. / спутнике (3%, 20 лет, 90%)</option>
+              <option value="other" selected>Иные категории (5%, 20 лет, 90%)</option>
+            </select>
+          </label>
+          <label>Цена, руб./м²
+            <input id="cPrice" type="number" inputmode="decimal" value="3200" step="10">
+          </label>
+          <label>Площадь квартиры, м²
+            <input id="cArea" type="number" inputmode="decimal" placeholder="= норматив" step="0.1">
+          </label>
+          <label>Ставка рефинансирования, %
+            <input id="cRefi" type="number" inputmode="decimal" value="9.25" step="0.01">
+          </label>
+          <label>Ставка банка для очередника, %
+            <input id="cBank" type="number" inputmode="decimal" value="14" step="0.05">
+          </label>
+          <label>Срок банковского кредита, лет
+            <input id="cBankYears" type="number" inputmode="numeric" value="20">
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="cMinsk" checked><span>Квартира в Минске (норматив 15 м², для многодетных 20 м²)</span></label>
+        <div id="calcOut" class="calc-out"></div>
+        <div class="hint">Расчёт ориентировочный: окончательную сумму кредита, субсидии и платёж определяет банк и исполком. Нормативы — Указ № 95.</div>
+      </div>
+
+      <div class="calc card" id="sjssCard">
+        <div class="calc-title">Калькулятор стройсбережений</div>
+        <div class="calc-sub">Старая система (договор по 21.09.2025) или новая ГосСЖСС (с 22.09.2025)</div>
+        <div class="calc-grid">
+          <label>Программа
+            <select id="sProg">
+              <option value="old" selected>Старая (договор по 21.09.2025) — до 75% стоимости</option>
+              <option value="new">Новая ГосСЖСС (с 22.09.2025)</option>
+            </select>
+          </label>
+          <label class="sold">Накоплено на вкладе, руб.
+            <input id="sDep" type="number" inputmode="decimal" value="55000" step="1000">
+          </label>
+          <label class="sold">Доля своих средств
+            <select id="sOldShare">
+              <option value="0.25" selected>25% (минимум) → кредит до 75%</option>
+              <option value="0.3">30% → кредит до 70%</option>
+              <option value="0.5">50% → кредит до 50%</option>
+            </select>
+          </label>
+          <label class="sold">Ставка кредита
+            <select id="sOldRate">
+              <option value="3" selected>СР + 3 п.п. (12,25%)</option>
+              <option value="1">СР + 1 п.п. (10,25%) — договор до 01.10.2021</option>
+            </select>
+          </label>
+          <label class="sold">Срок кредита, лет
+            <input id="sOldYears" type="number" inputmode="numeric" value="20">
+          </label>
+          <label class="snew">Договорная сумма, руб.
+            <input id="sSum" type="number" inputmode="decimal" value="120000" step="1000">
+          </label>
+          <label class="snew">План накопления
+            <select id="sPlan">
+              <option value="26|7">26 мес → до 7 лет</option>
+              <option value="38|10" selected>38 мес → до 10 лет</option>
+              <option value="62|15">62 мес → до 15 лет</option>
+            </select>
+          </label>
+          <label class="snew">Доля накоплений / кредита
+            <select id="sShare">
+              <option value="0.5" selected>50 / 50 — Минск и область</option>
+              <option value="0.4">40 / 60 — область</option>
+              <option value="0.3">30 / 70 — область</option>
+            </select>
+          </label>
+          <label>Ставка рефинансирования, %
+            <input id="sRefi" type="number" inputmode="decimal" value="9.25" step="0.01">
+          </label>
+        </div>
+        <div id="sjssOut" class="calc-out"></div>
+        <div class="hint">Расчёт ориентировочный. Старая система: кредит до 75% стоимости возведения (накопить нужно от 25%), ставка СР + 3 п.п. (для договоров до 01.10.2021 — СР + 1 п.п.), до 20 лет, основной долг — с 13-го месяца после выдачи. Точные суммы — в отделении банка.</div>
+      </div>
+
+      <div id="kbList" class="kb"></div>
+    </section>
+
+    <!-- МОЁ -->
+    <section class="view hidden" id="view-me">
+      <div class="card block" id="statusBlock"></div>
+
+      <div class="section-title">Мои подписки на поиск</div>
+      <div class="hint">Подписка присылает push через приложение <b>ntfy</b>, когда появляется новое объявление под ваш фильтр. Чем точнее фильтр (комнаты, цена, локация) — тем меньше лишних уведомлений: подписка «Все объявления» будет пищать на каждое новое объявление.</div>
+      <div id="watchesList" class="watches"></div>
+      <div class="card block" id="ntfyBlock"></div>
+      <div class="card block" id="newsPushBlock"></div>
+
+      <div class="section-title">Избранное</div>
+      <div id="favList" class="cards compact"></div>
+
+      <div class="section-title">Синхронизация и резервная копия</div>
+      <div class="card block" id="syncBlock"></div>
+
+      <div class="section-title">Установка на iPhone</div>
+      <div class="card block">
+        <ol class="ol">
+          <li>Откройте этот адрес в <b>Safari</b>.</li>
+          <li>Нажмите «Поделиться» → «На экран Домой» → «Добавить».</li>
+          <li>Приложение появится иконкой и будет открываться без адресной строки.</li>
+          <li>Push-уведомления: установите из App Store приложение <b>ntfy</b> → «+» → введите тему подписки (ниже в блоке уведомлений) → Subscribe.</li>
+        </ol>
+      </div>
+
+      <div class="section-title">О приложении</div>
+      <div class="card block">
+        <p class="p">Данные: kufar.by (API) и realt.by. Обновление каждые 15 минут, полное — раз в сутки. Курс доллара — НБРБ. Мы не агентство и не гарантируем цену в объявлении — проверяйте на сайте источника.</p>
+        <button class="btn ghost" id="hardRefresh">Обновить данные сейчас</button>
+      </div>
+      <div class="foot">Квартира.Минск · <span id="verFoot"></span></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="feed" class="active">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+      <span>Лента</span>
+    </button>
+    <button data-tab="stroyka">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M6 21V9l6-4 6 4v12"/><path d="M6 9h12"/><path d="M12 5V2"/><path d="M9 21v-4h6v4"/><path d="M9 12h1.5M13.5 12H15M9 15h1.5M13.5 15H15"/></svg>
+      <span>Стройка</span>
+    </button>
+    <button data-tab="new">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-5h2v5M13 21v-5h2v5"/><path d="M9 10h1M14 10h1M9 13h1M14 13h1"/></svg>
+      <span>ЖК</span>
+    </button>
+    <button data-tab="kb">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+      <span>Знания</span>
+    </button>
+    <button data-tab="me">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span>Моё</span>
+    </button>
+  </nav>
+
+  <!-- Шторка фильтров -->
+  <div class="sheet-backdrop hidden" id="sheetBackdrop"></div>
+  <div class="sheet hidden" id="sheet" role="dialog" aria-label="Фильтры">
+    <div class="sheet-grab"></div>
+    <div class="sheet-title">Фильтры</div>
+    <div class="form-grid">
+      <label>Цена, $ от
+        <input id="fPmin" type="number" inputmode="numeric" placeholder="0">
+      </label>
+      <label>Цена, $ до
+        <input id="fPmax" type="number" inputmode="numeric" placeholder="без лимита">
+      </label>
+      <label>Площадь, м² от
+        <input id="fAmin" type="number" inputmode="decimal" placeholder="0">
+      </label>
+      <label>Площадь, м² до
+        <input id="fAmax" type="number" inputmode="decimal" placeholder="любая">
+      </label>
+      <label>Где
+        <select id="fLoc">
+          <option value="near">Минск и ближний пригород</option>
+          <option value="minsk">Только Минск</option>
+          <option value="mo">Вся Минская область</option>
+          <option value="all">Вся Минская область (без фильтра)</option>
+        </select>
+      </label>
+      <label>Источник
+        <select id="fSrc">
+          <option value="all">kufar + realt</option>
+          <option value="kufar">kufar.by</option>
+          <option value="realt">realt.by</option>
+        </select>
+      </label>
+    </div>
+    <label class="flabel">Комнат (можно несколько)</label>
+    <div class="chip-row" id="fRooms">
+      <button class="chip" data-v="1">1</button>
+      <button class="chip" data-v="2">2</button>
+      <button class="chip" data-v="3">3</button>
+      <button class="chip" data-v="4">4+</button>
+      <button class="chip" data-v="0">Студия/своб.</button>
+    </div>
+    <label class="flabel">Районы Минска</label>
+    <div class="chip-row" id="fDistricts"></div>
+    <label>Локации (слова через запятую — «или»)
+      <input id="fTokens" type="text" placeholder="Новая Боровая, Минск-Мир, Уручье">
+    </label>
+    <label>Исключить (слова через запятую)
+      <input id="fExcl" type="text" placeholder="общежитие, аварийное">
+    </label>
+    <label>Поиск по тексту
+      <input id="fQ" type="text" placeholder="например: панорама">
+    </label>
+    <label class="check"><input type="checkbox" id="fNew"><span>Только новостройки / от застройщика</span></label>
+    <div class="sheet-actions">
+      <button class="btn ghost" id="resetFilters">Сбросить</button>
+      <button class="btn primary" id="applyFilters">Применить</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="kb.js"></script>
+  <script src="local-api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

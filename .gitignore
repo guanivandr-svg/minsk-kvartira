@@ -1,0 +1,12 @@
+# локальное окружение и секреты
+.netlify
+node_modules
+netlify
+scripts/keys.txt
+scripts/seed-data.json
+scripts/seed.mjs
+scripts/export_chat_pdf.py
+
+# собираемые артефакты
+dist
+web/data
