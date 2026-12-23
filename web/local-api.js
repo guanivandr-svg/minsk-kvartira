@@ -136,30 +136,50 @@
   }
 
   // ---------- загрузка данных ----------
-  const cache = { items: null, meta: null, news: null, projects: null };
+  const cache = { items: null, meta: null, news: null, projects: null, at: { items: 0, news: 0, projects: 0 } };
+  // Данные в памяти считаем свежими 5 минут; потом перечитываем с ревалидацией (ETag → 304, если файл не менялся).
+  const TTL = 5 * 60 * 1000;
 
-  async function getJson(name, bust) {
-    const res = await fetch("data/" + name + (bust ? "?t=" + Date.now() : ""), { cache: bust ? "no-store" : "default" });
+  async function getJson(name, mode) {
+    // mode: "force" — скачать заново (no-store); "revalidate" — спросить сервер (no-cache, 304 если не менялось); иначе кэш браузера
+    if (mode === "force") {
+      const res = await fetch("data/" + name + "?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status + " data/" + name);
+      return res.json();
+    }
+    const res = await fetch("data/" + name, { cache: mode === "revalidate" ? "no-cache" : "default" });
     if (!res.ok) throw new Error("HTTP " + res.status + " data/" + name);
     return res.json();
   }
-  async function ensureListings() {
-    if (cache.items) return cache.items;
-    const [doc, meta] = await Promise.all([getJson("listings.json"), getJson("meta.json").catch(() => ({}))]);
+  async function ensureListings(force) {
+    const fresh = cache.items && Date.now() - cache.at.items < TTL;
+    if (fresh && !force) return cache.items;
+    const mode = force ? "force" : cache.items ? "revalidate" : undefined;
+    const [doc, meta] = await Promise.all([
+      getJson("listings.json", mode),
+      getJson("meta.json", mode).catch(() => ({})),
+    ]);
     cache.items = (doc && doc.items) || [];
     cache.meta = meta || {};
+    cache.at.items = Date.now();
     return cache.items;
   }
   async function ensureMeta() {
-    if (!cache.meta) await ensureListings();
+    if (!cache.meta || Date.now() - cache.at.items > TTL) await ensureListings();
     return cache.meta || {};
   }
-  async function ensureNews() {
-    if (!cache.news) cache.news = (await getJson("news.json")) || { items: [], updatedAt: null };
+  async function ensureNews(force) {
+    const fresh = cache.news && Date.now() - cache.at.news < TTL;
+    if (fresh && !force) return cache.news;
+    cache.news = (await getJson("news.json", force ? "force" : cache.news ? "revalidate" : undefined)) || { items: [], updatedAt: null };
+    cache.at.news = Date.now();
     return cache.news;
   }
-  async function ensureProjects() {
-    if (!cache.projects) cache.projects = (await getJson("projects.json")) || { items: [], updatedAt: null };
+  async function ensureProjects(force) {
+    const fresh = cache.projects && Date.now() - cache.at.projects < TTL;
+    if (fresh && !force) return cache.projects;
+    cache.projects = (await getJson("projects.json", force ? "force" : cache.projects ? "revalidate" : undefined)) || { items: [], updatedAt: null };
+    cache.at.projects = Date.now();
     return cache.projects;
   }
 
@@ -351,18 +371,25 @@
   }
 
   async function handleRefresh() {
-    // «Обновить»: перечитываем статические JSON в обход кэша браузера/CDN
+    // «Обновить»: принудительно перечитываем статические JSON в обход кэша
     const prevTotal = (cache.items || []).length;
     const [doc, meta, news, projects] = await Promise.all([
-      getJson("listings.json", true),
-      getJson("meta.json", true).catch(() => ({})),
-      getJson("news.json", true).catch(() => null),
-      getJson("projects.json", true).catch(() => null),
+      getJson("listings.json", "force"),
+      getJson("meta.json", "force").catch(() => ({})),
+      getJson("news.json", "force").catch(() => null),
+      getJson("projects.json", "force").catch(() => null),
     ]);
     cache.items = (doc && doc.items) || [];
     cache.meta = meta || {};
-    if (news) cache.news = news;
-    if (projects) cache.projects = projects;
+    cache.at.items = Date.now();
+    if (news) {
+      cache.news = news;
+      cache.at.news = Date.now();
+    }
+    if (projects) {
+      cache.projects = projects;
+      cache.at.projects = Date.now();
+    }
     const newCount = Math.max(0, cache.items.length - prevTotal);
     return { ok: true, local: true, total: cache.items.length, newCount, updatedAt: cache.meta.updatedAt || null };
   }

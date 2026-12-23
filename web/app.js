@@ -1728,6 +1728,14 @@ ${code ? `<div class="hint" style="padding-top:8px">Код: <b>${esc(code)}</b> 
         if (state.feedMode === "news") loadNews(true);
         else if (feed.items.length) loadFeed(true);
         else applyPendingScroll();
+      } else if (activeTab === "stroyka") {
+        if (!pendingScroll && y > 0) pendingScroll = y;
+        tabLoaded.stroyka = false;
+        loadStroykaTab();
+      } else if (activeTab === "new") {
+        if (!pendingScroll && y > 0) pendingScroll = y;
+        tabLoaded.new = false;
+        loadNewTab();
       } else {
         applyPendingScroll();
       }
